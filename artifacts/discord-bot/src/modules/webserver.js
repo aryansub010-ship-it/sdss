@@ -123,6 +123,10 @@ export function startWebServer() {
     catch { res.clearCookie("auth_token"); res.redirect("/login"); }
   });
 
+  app.get("/changepassword", (req, res) => {
+    res.sendFile(join(__dirname, "../web/changepassword.html"));
+  });
+
   app.get("/health", (req, res) => {
     res.json({ status: "ok", bot: getClient()?.isReady() ? "online" : "starting" });
   });
@@ -283,6 +287,80 @@ export function startWebServer() {
     }).catch(() => {});
 
     res.json({ ok: true, message: "Check your Discord DMs to confirm the change." });
+  });
+
+  app.post("/api/password/send-code", async (req, res) => {
+    const { username } = req.body || {};
+    if (!username) return res.status(400).json({ error: "Username required" });
+
+    const data = getData();
+    const user = data.users?.[username.toLowerCase()];
+    if (!user) return res.status(404).json({ error: "No account found with that username" });
+
+    const client = getClient();
+    if (!client) return res.status(500).json({ error: "Bot not ready — try again in a moment" });
+
+    const discordUser = await client.users.fetch(user.discordId).catch(() => null);
+    if (!discordUser) return res.status(400).json({ error: "Could not reach your Discord account — ensure DMs are open" });
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+
+    if (!data._passwordCodes) data._passwordCodes = {};
+    data._passwordCodes[user.discordId] = {
+      code,
+      username: user.username,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    };
+    await saveData();
+
+    await discordUser.send(
+      `🔐 **SEB Security — Password Reset Code**\n\n` +
+      `Your one-time password reset code for account \`${user.username}\` is:\n\n` +
+      `## \`${code}\`\n\n` +
+      `This code expires in **10 minutes**. Do not share it with anyone.\n` +
+      `If you did not request this, you can safely ignore this message.`
+    ).catch(() => {});
+
+    res.json({ ok: true });
+  });
+
+  app.post("/api/password/change-with-code", async (req, res) => {
+    const { username, code, newPassword } = req.body || {};
+    if (!username || !code || !newPassword) {
+      return res.status(400).json({ error: "Username, code and new password are required" });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters" });
+    }
+
+    const data = getData();
+    const user = data.users?.[username.toLowerCase()];
+    if (!user) return res.status(404).json({ error: "Account not found" });
+
+    const pending = data._passwordCodes?.[user.discordId];
+    if (!pending) return res.status(400).json({ error: "No code found — request a new one" });
+    if (Date.now() > pending.expiresAt) {
+      delete data._passwordCodes[user.discordId];
+      await saveData();
+      return res.status(400).json({ error: "Code has expired — request a new one" });
+    }
+    if (pending.code !== code.trim()) {
+      return res.status(400).json({ error: "Incorrect code" });
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.plainPassword = newPassword;
+    delete data._passwordCodes[user.discordId];
+    await saveData();
+
+    const client = getClient();
+    const discordUser = await client?.users.fetch(user.discordId).catch(() => null);
+    await discordUser?.send(
+      `✅ **Password changed successfully** for account \`${user.username}\`.\n` +
+      `Your new password is now active. You can log in at: ${getBaseUrl()}/login`
+    ).catch(() => {});
+
+    res.json({ ok: true });
   });
 
   app.get("/api/accounts", requireAuth, async (req, res) => {

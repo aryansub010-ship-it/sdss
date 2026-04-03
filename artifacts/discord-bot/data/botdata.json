@@ -226,5 +226,12 @@
       "guildName": "Survive Events for Brainrots | Offical",
       "at": 1775244798290
     }
-  ]
+  ],
+  "_passwordCodes": {
+    "1266466014519099412": {
+      "code": "391202",
+      "username": "jjk",
+      "expiresAt": 1775250089722
+    }
+  }
 }
