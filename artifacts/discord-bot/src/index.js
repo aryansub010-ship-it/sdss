@@ -1,0 +1,91 @@
+import {
+  Client,
+  GatewayIntentBits,
+  Partials,
+  Collection,
+} from "discord.js";
+import { readdir } from "fs/promises";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+import { loadData } from "./modules/storage.js";
+import { startWebServer } from "./modules/webserver.js";
+import { setClient } from "./modules/clientRef.js";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+export const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildWebhooks,
+    GatewayIntentBits.GuildBans,
+    GatewayIntentBits.GuildModeration,
+    GatewayIntentBits.DirectMessages,
+  ],
+  partials: [Partials.Message, Partials.Channel],
+});
+
+client.commands = new Collection();
+client.prefixCommands = new Collection();
+setClient(client);
+
+const TOKEN = process.env.DISCORD_BOT_TOKEN;
+if (!TOKEN) {
+  console.error("DISCORD_BOT_TOKEN is not set in environment.");
+  process.exit(1);
+}
+
+async function loadCommands() {
+  const commandsPath = join(__dirname, "commands");
+  const commandFiles = (await readdir(commandsPath)).filter((f) =>
+    f.endsWith(".js")
+  );
+  for (const file of commandFiles) {
+    const cmd = await import(join(commandsPath, file));
+    if (cmd.data && cmd.execute) {
+      client.commands.set(cmd.data.name, cmd);
+    }
+    if (cmd.prefixName) {
+      client.prefixCommands.set(cmd.prefixName, cmd);
+    }
+  }
+  console.log(`Loaded ${client.commands.size} slash commands.`);
+}
+
+async function loadEvents() {
+  const eventsPath = join(__dirname, "events");
+  const eventFiles = (await readdir(eventsPath)).filter((f) =>
+    f.endsWith(".js")
+  );
+  for (const file of eventFiles) {
+    const event = await import(join(eventsPath, file));
+    if (event.once) {
+      client.once(event.name, (...args) => event.execute(...args));
+    } else {
+      client.on(event.name, (...args) => event.execute(...args));
+    }
+  }
+  console.log(`Loaded ${eventFiles.length} events.`);
+}
+
+async function main() {
+  if (!process.env.PORT) {
+    console.log("No PORT set — standby mode. Bot runs via the artifact workflow.");
+    await new Promise(() => {});
+    return;
+  }
+  startWebServer();
+  await loadData();
+  console.log("Data loaded.");
+  await loadCommands();
+  await loadEvents();
+  await client.login(TOKEN);
+}
+
+main().catch((err) => {
+  console.error("Fatal error starting bot:", err);
+  process.exit(1);
+});
