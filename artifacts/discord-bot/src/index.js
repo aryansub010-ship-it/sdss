@@ -73,13 +73,38 @@ async function loadEvents() {
 }
 
 async function main() {
+  // Start the web server first so health checks and the panel
+  // are available immediately — before Discord connects.
+  // This prevents 502 errors on Replit, Render, and Railway.
+  const server = startWebServer();
+  console.log(`Panel URL: ${getBaseUrl()}/panel`);
+
+  // Wire up graceful shutdown for Render / Railway SIGTERM
+  const shutdown = () => {
+    console.log("Shutting down gracefully...");
+    server.close(() => {
+      client.destroy();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000);
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+
+  // Load bot data and Discord internals in the background
   await loadData();
   console.log("Data loaded.");
   await loadCommands();
   await loadEvents();
-  startWebServer();
-  console.log(`Panel URL: ${getBaseUrl()}/panel`);
-  await client.login(TOKEN);
+
+  // Connect to Discord — non-fatal startup failure keeps the
+  // web server running so the panel stays accessible
+  try {
+    await client.login(TOKEN);
+  } catch (err) {
+    console.error("Discord login failed:", err.message);
+    console.error("Web panel is still running — fix the token and restart.");
+  }
 }
 
 main().catch((err) => {

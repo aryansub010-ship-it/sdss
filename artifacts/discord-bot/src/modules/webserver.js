@@ -564,9 +564,11 @@ export function startWebServer() {
     res.json(COMMAND_LIST);
   });
 
-  createServer(app).listen(port, () => {
+  const server = createServer(app);
+  server.listen(port, "0.0.0.0", () => {
     console.log(`Web server listening on port ${port}`);
   });
+  return server;
 }
 
 const COMMAND_LIST = [
