@@ -72,16 +72,11 @@ async function loadEvents() {
 }
 
 async function main() {
-  if (!process.env.PORT) {
-    console.log("No PORT set — standby mode. Bot runs via the artifact workflow.");
-    await new Promise(() => {});
-    return;
-  }
-  startWebServer();
   await loadData();
   console.log("Data loaded.");
   await loadCommands();
   await loadEvents();
+  startWebServer();
   await client.login(TOKEN);
 }
 
