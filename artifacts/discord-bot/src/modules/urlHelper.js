@@ -30,15 +30,15 @@ export function getBaseUrl() {
 }
 
 /**
- * Returns true if we're running in an HTTPS-terminated environment (Render, Railway, Replit).
- * Used to set secure flags on cookies correctly without relying on NODE_ENV.
+ * Returns true if we're running in a production HTTPS environment (Render, Railway).
+ * Deliberately excludes REPLIT_DEV_DOMAIN — Replit dev is treated as non-secure
+ * so cookies work correctly through the Replit preview proxy.
  */
 export function isSecureEnvironment() {
   return !!(
     process.env.RENDER_EXTERNAL_URL ||
     process.env.RAILWAY_PUBLIC_DOMAIN ||
     process.env.RAILWAY_SERVICE_DOMAIN ||
-    process.env.REPLIT_DEV_DOMAIN ||
     process.env.NODE_ENV === "production"
   );
 }

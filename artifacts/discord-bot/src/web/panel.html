@@ -680,9 +680,12 @@ let currentColor = 'default';
 let currentModAction = 'timeout';
 
 async function init() {
+  let r;
+  try { r = await fetch('/api/me', { credentials: 'include' }); }
+  catch { window.location.href = '/login'; return; }
+  if (!r.ok) { window.location.href = '/login'; return; }
+
   try {
-    const r = await fetch('/api/me');
-    if (!r.ok) { window.location.href = '/login'; return; }
     me = await r.json();
     applyUserInfo();
     await loadCommands();
@@ -699,7 +702,7 @@ async function init() {
     if (!me.hasLogAccess && !me.hasAppealAccess) {
       if (!me.hasModerationAccess) showPage('commands');
     }
-  } catch { window.location.href = '/login'; }
+  } catch (err) { console.error('Panel init error:', err); }
 }
 
 function show(id) { document.getElementById(id).style.display = 'flex'; }
