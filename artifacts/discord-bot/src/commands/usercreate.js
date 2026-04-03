@@ -2,6 +2,8 @@ import { SlashCommandBuilder } from "discord.js";
 import bcrypt from "bcryptjs";
 import { getData, saveData } from "../modules/storage.js";
 import { generateQrAttachment } from "../modules/qrHelper.js";
+import { getBaseUrl } from "../modules/urlHelper.js";
+export { getBaseUrl } from "../modules/urlHelper.js";
 
 export const data = new SlashCommandBuilder()
   .setName("usercreate")
@@ -107,14 +109,4 @@ export function generateToken() {
     token += chars[Math.floor(Math.random() * chars.length)];
   }
   return token;
-}
-
-export function getBaseUrl() {
-  if (process.env.PANEL_URL) {
-    return process.env.PANEL_URL.replace(/\/panel\/?$/, "").replace(/\/login\/?$/, "");
-  }
-  if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "");
-  if (process.env.RAILWAY_PUBLIC_DOMAIN) return `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`;
-  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
-  return "https://your-deployment.app";
 }

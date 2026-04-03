@@ -10,6 +10,7 @@ import { getClient } from "./clientRef.js";
 import { PermissionFlagsBits } from "discord.js";
 import { generateQrAttachment } from "./qrHelper.js";
 import { generateToken } from "../commands/usercreate.js";
+import { getBaseUrl, isSecureEnvironment } from "./urlHelper.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -91,16 +92,6 @@ function requireAuth(req, res, next) {
   }
 }
 
-function getBaseUrl() {
-  if (process.env.PANEL_URL) {
-    return process.env.PANEL_URL.replace(/\/panel\/?$/, "").replace(/\/login\/?$/, "");
-  }
-  if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "");
-  if (process.env.RAILWAY_PUBLIC_DOMAIN) return `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`;
-  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
-  return "https://your-deployment.app";
-}
-
 export function startWebServer() {
   const app = express();
   const port = process.env.PORT || 3000;
@@ -150,7 +141,7 @@ export function startWebServer() {
     const token = jwt.sign({ username: user.username, discordId: user.discordId }, JWT_SECRET, { expiresIn: "7d" });
     res.cookie("auth_token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isSecureEnvironment(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
       sameSite: "lax",
     });
@@ -168,7 +159,7 @@ export function startWebServer() {
     const jwtToken = jwt.sign({ username: user.username, discordId: user.discordId }, JWT_SECRET, { expiresIn: "7d" });
     res.cookie("auth_token", jwtToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isSecureEnvironment(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
       sameSite: "lax",
     });

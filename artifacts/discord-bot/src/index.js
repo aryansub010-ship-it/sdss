@@ -10,6 +10,7 @@ import { fileURLToPath } from "url";
 import { loadData } from "./modules/storage.js";
 import { startWebServer } from "./modules/webserver.js";
 import { setClient } from "./modules/clientRef.js";
+import { getBaseUrl } from "./modules/urlHelper.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -77,6 +78,7 @@ async function main() {
   await loadCommands();
   await loadEvents();
   startWebServer();
+  console.log(`Panel URL: ${getBaseUrl()}/panel`);
   await client.login(TOKEN);
 }
 
