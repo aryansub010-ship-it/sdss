@@ -669,6 +669,18 @@ select option{background:#40444b}
         </div>
       </div>
 
+      <div class="card" id="readAllCard" style="border:2px solid rgba(114,137,218,.35);background:rgba(114,137,218,.06)">
+        <div style="display:flex;align-items:flex-start;gap:14px">
+          <input type="checkbox" id="readAllCheck" onchange="onReadAllChange(this)"
+            style="width:20px;height:20px;flex-shrink:0;margin-top:2px;accent-color:var(--accent);cursor:pointer">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px">I have read all the guides above</div>
+            <div style="font-size:13px;color:var(--muted);line-height:1.5">By checking this box you confirm you have read and understood how the SEB Security bot works, including auto-protections, moderation commands, the appeal system, and the web panel.</div>
+            <div id="readAllDone" style="display:none;margin-top:10px;font-size:13px;font-weight:600;color:var(--green)">✅ Acknowledged — you're all set!</div>
+          </div>
+        </div>
+      </div>
+
     </div>
 
   </main>
